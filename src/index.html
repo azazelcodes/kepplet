@@ -4,10 +4,16 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Parcel Vanilla App</title>
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="index.css">
   </head>
   <body>
-    <h1>Parcel Vanilla App</h1>
-    <p>Edit <code>src/index.html</code> to get started!</p>
+    <script src="index.js" type="module"></script>
+
+    <div id="canvas" style="position: absolute; right: 0; bottom: 0; height: 100svh; width: 100svw; display: grid; place-items: center;">
+        <div id="focus" class="planet" style="background-color: yellow"></div>
+
+        <div id="axis-0" class="axis"></div>
+        <div id="planet-0" class="planet" style="background-color: blue"></div>
+    </div>
   </body>
 </html>

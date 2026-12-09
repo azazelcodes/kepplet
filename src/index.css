@@ -1,0 +1,25 @@
+html {
+  color-scheme: light dark;
+  font-family: system-ui;
+/*
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+*/
+}
+
+
+#canvas * {
+    grid-area: 1 / 1;
+}
+
+.axis {
+    border: 2px solid white;
+    border-radius: 50%;
+}
+
+.planet {
+    aspect-ratio: 1 / 1;
+    border-radius: 50%;
+}
