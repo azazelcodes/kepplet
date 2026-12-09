@@ -1,6 +1,7 @@
 html {
   color-scheme: light dark;
   font-family: system-ui;
+  overflow: hidden;
 /*
   display: flex;
   align-items: center;
@@ -12,6 +13,7 @@ html {
 
 #canvas * {
     grid-area: 1 / 1;
+    z-index: -1;
 }
 
 .axis {

@@ -2,6 +2,10 @@ import van from "vanjs-core";
 import { Peer } from "peerjs";
 import qrcode from "qrcode-generator";
 
+const { div, p, button } = van.tags;
+
+var canvas = document.getElementById("canvas");
+
 
 var G = 6.67430*(10**(-11));
 
@@ -11,6 +15,9 @@ var b = Math.sqrt((1-excentricity**2)*(a**2));
 
 var radiusPlanet = 6.371000785 // million km
 var radiusSun = 6.96342 // million km
+
+var axisc = document.getElementById("axis-c");
+axisc.style.width = a+"px";
 
 var axis0 = document.getElementById("axis-0");
 axis0.style.width = a+"px";
@@ -40,8 +47,12 @@ var pos = 2*Math.PI;
 });*/
 
 
+// FIXME: tweening
+van.add(document.body, () => div(button({onclick: async () => {
+    canvas.style.transform = "translate("+(-20*a)+"px,0) scale(40)";
+}}, "step 1"),));
 
-const { div, p, button } = van.tags;
+
 
 const peer = new Peer();
 
