@@ -14,5 +14,9 @@
   },
   "devDependencies": {
     "parcel": "^2.14.0"
+  },
+  "allowScripts": {
+    "parcel@2.16.4": true,
+    "@parcel/watcher@2.6.0": true
   }
 }
