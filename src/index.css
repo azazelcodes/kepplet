@@ -10,18 +10,16 @@ html {
 */
 }
 
-
-#canvas * {
-    grid-area: 1 / 1;
+#canvas {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    height: 100svh;
+    width: 100svw;
     z-index: -1;
 }
 
-.axis {
-    border: 2px solid white;
-    border-radius: 50%;
-}
-
-.planet {
-    aspect-ratio: 1 / 1;
-    border-radius: 50%;
+.axisbg {
+    width: 100%;
+    height: 100%;
 }

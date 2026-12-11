@@ -8,6 +8,8 @@
     "build": "parcel build"
   },
   "dependencies": {
+    "@svgdotjs/svg.js": "^3.2.9",
+    "@tweenjs/tween.js": "github:tweenjs/tween.js",
     "peerjs": "^1.5.5",
     "qrcode-generator": "^2.0.4",
     "vanjs-core": "^1.6.2"
@@ -17,6 +19,7 @@
   },
   "allowScripts": {
     "parcel@2.16.4": true,
-    "@parcel/watcher@2.6.0": true
+    "@parcel/watcher@2.6.0": true,
+    "github:tweenjs/tween.js#09f2a635d7021d4f0c6be50a182ebc5be79ee2ba": true
   }
 }
