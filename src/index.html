@@ -1,12 +1,160 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Parcel Vanilla App</title>
-    <link rel="stylesheet" href="index.css">
-  </head>
-  <body>
-    <script src="index.js" type="module"></script>
-  </body>
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Parcel Vanilla App</title>
+        <link rel="stylesheet" href="index.css">
+        
+
+        <!-- https://mathlive.io/mathfield/guides/integration/#optimizing-load-performance -->
+        <style>
+            body {
+                visibility: hidden;
+            }
+            body.ready {
+                visibility: visible;
+            }
+        </style>
+        <link
+            rel="preload"
+            as="font"
+            crossorigin
+            href="../node_modules/mathlive/fonts/KaTeX_AMS-Regular.woff2"
+        />
+        <link
+            rel="preload"
+            as="font"
+            crossorigin
+  href="../node_modules/mathlive/fonts/KaTeX_Caligraphic-Bold.woff2"
+/>
+<link
+  rel="preload"
+  as="font"
+  crossorigin
+  href="../node_modules/mathlive/fonts/KaTeX_Caligraphic-Regular.woff2"
+/>
+<link
+  rel="preload"
+  as="font"
+  crossorigin
+  href="../node_modules/mathlive/fonts/KaTeX_Fraktur-Bold.woff2"
+/>
+<link
+  rel="preload"
+  as="font"
+  crossorigin
+  href="../node_modules/mathlive/fonts/KaTeX_Fraktur-Regular.woff2"
+/>
+<link
+  rel="preload"
+  as="font"
+  crossorigin
+  href="../node_modules/mathlive/fonts/KaTeX_Main-BoldItalic.woff2"
+/>
+<link
+  rel="preload"
+  as="font"
+  crossorigin
+  href="../node_modules/mathlive/fonts/KaTeX_Main-Bold.woff2"
+/>
+<link
+  rel="preload"
+  as="font"
+  crossorigin
+  href="../node_modules/mathlive/fonts/KaTeX_Main-Italic.woff2"
+/>
+<link
+  rel="preload"
+  as="font"
+  crossorigin
+  href="../node_modules/mathlive/fonts/KaTeX_Main-Regular.woff2"
+/>
+<link
+  rel="preload"
+  as="font"
+  crossorigin
+  href="../node_modules/mathlive/fonts/KaTeX_Math-BoldItalic.woff2"
+/>
+<link
+  rel="preload"
+  as="font"
+  crossorigin
+  href="../node_modules/mathlive/fonts/KaTeX_Math-Italic.woff2"
+/>
+<link
+  rel="preload"
+  as="font"
+  crossorigin
+  href="../node_modules/mathlive/fonts/KaTeX_SansSerif-Bold.woff2"
+/>
+<link
+  rel="preload"
+  as="font"
+  crossorigin
+  href="../node_modules/mathlive/fonts/KaTeX_SansSerif-Italic.woff2"
+/>
+<link
+  rel="preload"
+  as="font"
+  crossorigin
+  href="../node_modules/mathlive/fonts/KaTeX_SansSerif-Regular.woff2"
+/>
+<link
+  rel="preload"
+  as="font"
+  crossorigin
+  href="../node_modules/mathlive/fonts/KaTeX_Script-Regular.woff2"
+/>
+<link
+  rel="preload"
+  as="font"
+  crossorigin
+  href="../node_modules/mathlive/fonts/KaTeX_Size1-Regular.woff2"
+/>
+<link
+  rel="preload"
+  as="font"
+  crossorigin
+  href="../node_modules/mathlive/fonts/KaTeX_Size2-Regular.woff2"
+/>
+<link
+  rel="preload"
+  as="font"
+  crossorigin
+  href="../node_modules/mathlive/fonts/KaTeX_Size3-Regular.woff2"
+/>
+<link
+  rel="preload"
+  as="font"
+  crossorigin
+  href="../node_modules/mathlive/fonts/KaTeX_Size4-Regular.woff2"
+/>
+<link
+  rel="preload"
+  as="font"
+  crossorigin
+  href="../node_modules/mathlive/fonts/KaTeX_Typewriter-Regular.woff2"
+/>
+<link rel="stylesheet" href="../node_modules/mathlive/mathlive-fonts.css" />
+
+
+        
+    </head>
+    <body>
+        <div id="mathlet">
+            <div id="mathcontrols">
+                <math-field id="mathin" virtual-keyboard-mode="auto" smart-fence>F_{Zp}=F_{G}</math-field>
+            </div>
+        </div>
+        <script src="index.js" type="module"></script>
+
+
+        <!-- https://mathlive.io/mathfield/guides/integration/#optimizing-load-performance -->
+        <script type="module">
+            customElements
+                .whenDefined("math-field")
+                .then(() => document.body.classList.add("ready"));
+        </script>
+    </body>
 </html>

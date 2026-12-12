@@ -8,8 +8,10 @@
     "build": "parcel build"
   },
   "dependencies": {
+    "@cortex-js/compute-engine": "^0.218.0",
     "@svgdotjs/svg.js": "^3.2.9",
     "@tweenjs/tween.js": "github:tweenjs/tween.js",
+    "mathlive": "^0.111.4",
     "peerjs": "^1.5.5",
     "qrcode-generator": "^2.0.4",
     "vanjs-core": "^1.6.2"
