@@ -1,5 +1,5 @@
 import van from "vanjs-core";
-const { div, p, button, input, "math-div":mathDiv } = van.tags;
+const { div, p, button, input, span, "math-div":mathDiv } = van.tags;
 import { Peer } from "peerjs";
 var connections = {};
 import qrcode from "qrcode-generator";
@@ -14,13 +14,13 @@ const mathcon = document.getElementById("mathcontrols");
 const mathin = document.getElementById("mathin");
 const targetMath = "\\frac{4\\pi^2}{G\\cdot m}\\cdot r^3=T^2"; // hi solution is plaintext readable!
 van.add(mathcon, () => div(
-    button({onclick: async () => van.add(mathlet, () => mathDiv(mathin.value))}, "store"),
+    button({onclick: async () => { van.add(mathlet, mathDiv(mathin.value)); mathlet.scrollTop = mathlet.scrollHeight; }}, "store"),
     button({onclick: async () => {
         if(mathlet.lastChild.tagName!="MATH-DIV")return;mathin.value=mathlet.lastChild.innerHTML;mathlet.lastChild.remove();
     }}, "unstore"),
     
     button({onclick: async () => {
-        if(isMathEqual(mathin.value,targetMath))return; // FIXME: send to host that they won!
+        if(isMathEqual(mathin.value,targetMath))connection.send({"type":"mathsolve"}) // FIXME: send to host that they won!
     }}, "check"),
 ));
 
@@ -34,7 +34,7 @@ var G = 6.67430*(10**(-11));
 
 var aEarth = 149.59802296; // million km
 var eccentricityEarth = 0.0167086342;
-var bEarth = Math.sqrt((1-eccentricityEarth**2)*(aEarth**2));
+var bEarth = Math.sqrt((1-eccentricityEarth**2)*(aEarth**2)); // calc from a => million km
 
 var radiusEarth = 6.371000785 // million km
 var radiusSun = 6.96342 // million km
@@ -42,12 +42,21 @@ var radiusSun = 6.96342 // million km
 var massEarth = 5.9722*(10**24); // kg
 var massSun = 1.9884*(10**30); // kg
 
-var timeScale = (60*60*24*365)/3 // 1 year every 3 sec?
+var timeScale = (60*60*24*365)/3 // 1 year every 3 sec
 
 
-// TODO: add scale with px -> million km or similar in corner to show zoom
 var canvas = SVG().addTo(document.body).id("canvas").viewbox(0,0,1000,1000);
 var canvasel = document.getElementById("canvas");
+var scale = div({id: "scale"},div(),span(""))
+function scaleScale() {
+    // canvasel viewbox width / canvasel width => units / px
+    // 1 unit = 1 million km
+    // => (units / px) * scale length = scale in units = scale in 1 million km
+    let up = canvasel.viewBox.baseVal.width / canvasel.getBoundingClientRect().width;
+    scale.lastChild.innerText = `${(up * scale.firstChild.getBoundingClientRect().width).toFixed(2)} millionen km`;
+}
+van.add(document.body, scale);
+scaleScale();
 
 var axisWeight = 2;
 var planets = {}; // connection label : planet (label -1 for hostonly)
@@ -56,7 +65,7 @@ class Planet {
         this.id = label;
         this.a = width;
         this.b = height;
-        this.theta = 2*Math.PI;
+        this.theta = 0;
         this.r = radius;
         this.m = mass;
         this.moving = false;
@@ -70,7 +79,7 @@ class Planet {
         this.planet = canvas.circle(0).center(500,500).radius(this.r).fill("blue");
 
         this.scaleAxis();
-        this.animate();
+        this.animateInterval = setInterval(() => this.frame(), 0);
 
         planets[this.id] = this;
     }
@@ -84,8 +93,6 @@ class Planet {
         this.axis.center(500+this.offset,500);
         this.axisMask.radius(this.a,this.b);
         this.axisMask.center(500+this.offset-axisWeight/2,500);
-        //this.background.size(this.a*2+axisWeight*4,this.b*2+axisWeight*2);
-        //this.background.center(500+this.offset,500);
         this.background.size(this.a*2,this.a*2);
         this.background.center(500+this.offset,500);
 
@@ -93,27 +100,32 @@ class Planet {
     }
     move(deltaTheta) {
         this.theta += deltaTheta;
-        // FIXME change this
-        if (this.theta >= 4*Math.PI) { this.theta -= 2*Math.PI; }
+        if (this.theta >= 2*Math.PI) { this.theta -= 2*Math.PI; }
         let e = this.eccentricity == 0 ? 0.00000000001 : this.eccentricity // cheat for eccentricity 0 (perfect circle, diving by 0)
         let d = (-this.a/e)+this.offset; // distance to directrix at -a/o
         let r = (e*d)/(1+e*Math.cos(this.theta))
         this.planet.center(500+(r*Math.cos(this.theta)),500+(r*Math.sin(this.theta)))
+
+        this.setConic(this.theta,this.theta+1, this.theta+3,this.theta+4)
     }
 
     hardConic(radS, radE) {
         return `transparent ${radS}rad, red ${radS}rad, red ${radE}rad, transparent ${radE}rad`
     }
     setConic(aradS,aradE, bradS,bradE) {
-        this.background.node.lastChild.style.background = `conic-gradient(at ${((this.a-this.offset)/(this.a*2)) * 100}% 50%, ${this.hardConic(aradS,aradE)}, ${this.hardConic(bradS, bradE)}`;// #468FAF 0deg, #F0F8FF 1deg, transparent 1deg, transparent 360deg)`; // https://en.wikipedia.org/wiki/Atan2 thanx??
+        aradS -= 0.5*Math.PI;
+        aradE -= 0.5*Math.PI;
+        bradS -= 0.5*Math.PI;
+        bradE -= 0.5*Math.PI;
+        this.background.node.lastChild.style.background = `conic-gradient(from ${aradS}rad at ${((this.a-this.offset)/(this.a*2)) * 100}% 50%, ${this.hardConic(0,aradE-aradS)}, ${this.hardConic(bradS-aradS, bradE-aradS)}`;// #468FAF 0deg, #F0F8FF 1deg, transparent 1deg, transparent 360deg)`; // https://en.wikipedia.org/wiki/Atan2 thanx??
     }
     clearConic() {
         this.background.node.lastChild.style.background = "transparent";
     }
 
     animate() {
+        this.moving = true;
         this.lastFrame = performance.now();
-        this.animateInterval = setInterval(() => this.frame(), 0);
     }
     frame() {
         if (this.moving) {
@@ -133,13 +145,6 @@ class Planet {
         delete planets[this.id];
     }
 }
-
-/*
-var axisCircle = document.getElementById("axis-c");
-axisCircle.style.width = aEarth+"px";
-axisCircle.style.transform = "translate(0,-"+(aEarth-bEarth)+"px)";
-*/
-
 
 // SUN
 canvas.circle(0).radius(radiusSun).center(500,500).fill("yellow");
@@ -169,6 +174,7 @@ function panAndZoom(oy,oz, ty,tz) {
             `${og.x} ${og.y + state.y} ` +
             `${og.width} ${og.height}`
         );
+        scaleScale();
     });
     
     let zoom = new Tween(state).to({z:tz/oz}, 500).easing(Easing.Quintic.In).onStart(() => { og = cloneCanvasVB(); }).onUpdate(() => {
@@ -178,6 +184,7 @@ function panAndZoom(oy,oz, ty,tz) {
             `${og.y + (og.height - (og.height / state.z)) / 2} ` +
             `${og.width / state.z} ${og.height / state.z}`
         );
+        scaleScale();
     });
 
     if (oz>tz) return new Timeline().add(zoom).add(move); // zoom out first
@@ -222,20 +229,21 @@ van.add(document.body, () => div(button({onclick: async () => {
     forPCPairs((c,p,i) => {
         if (c != "-1") connections[c].send({"type": "startMove", "delay": i*400});
         setTimeout(function () {
-            p.moving = true;
+            p.animate();
         }, i * 400); // stagger
     })
     // TODO: show math on side on host
+    
 }}, "step 3"),));
 
 van.add(document.body, () => div(button({onclick: async () => {
-    // TODO: remove planet on client
-    // TODO: add quiz to solve for T**2 = ? with Fzp = Fg
-    // TODO: maybe use latex and check for term equivalency at end
-    //
+    forPCPairs((c,p,i) => {
+        if (c != "-1") connections[c].send({"type": "letsmath"});
+    })
+
     // TODO: on host just keep the planets cruising, maybe add a leaderboard for who is on what step
     // TODO: when a person finishes make it increase in size and suck in all other planets?
-    // TODO: explain relevance of T**2 ~ a**2 somehow
+    // TODO: explain relevance of T**2 ~ a**3 somehow
 }}, "step 4"),));
 
 
@@ -249,52 +257,70 @@ function clientHandler(data) {
     switch (data.type) {
         case "startMove":
             setTimeout(function () {
-                planet.moving = true;
+                planet.animate();
             }, data.delay);
             // TODO: add button on client to start 3 sec timer
             // TODO: draw line to focus on timer start and end
             // TODO: fill in drawn keplersector and show area
             van.add(document.body, button({onclick: async () => {
-                /*
-                let now = planet.conicRadNow()
+                let now = planet.theta
                 planet.setConic(0,0, 0,0) // set conic tracing
                 setTimeout(function () {
-                    planet.setConic(now,planet.conicRadNow(), 0,0) // stop conic tracing
+                    planet.setConic(now,planet.theta, 0,0) // stop conic tracing
                 }, 500);
-                */
                 //setConic(aradS,aradE, bradS,bradE) {
                 //clearConic() {
             }}, "start timer"));
+            break;
+
+        case "letsmath":
+            canvasel.remove();
+            document.getElementById("axiscontrols").remove();
+            mathlet.style.visibility = "visible";
+            break;
             
         default: break;
     }
 }
 
+var connection = undefined;
 function qrConnect(id) {
-    var conn = peer.connect(id);
+    connection = peer.connect(id);
     let i = 0;
-    conn.on("open", function () {
+    connection.on("open", function () {
         planet = new Planet("-1",radiusEarth,massEarth,40,40);
         async function slideSize(eventInstance, isA) {
             let s = eventInstance.target;
 
-            if (isA) planet.a = Number(s.value);
-            else planet.b = Number(s.value);
+            let n = Number(s.value);
+            n = n >= 40 ? n : 40;
+            if (isA) planet.a = n;
+            else planet.b = n;
             if (planet.a < planet.b) planet.b = planet.a; 
             planet.scaleAxis();
 
             inputA.value = String(planet.a);
             inputB.value = String(planet.b);
 
-            inputA.style.transform = `translate(${(planet.a/1000)*100}%, ${(planet.b/1000)*100}%)`;
+            let rect = planet.background.node.lastChild.getBoundingClientRect();
+            inputA.style.left = `${rect.left}px`
+            inputB.style.left = `${rect.left+(rect.width/2)-8}px`
         
-            conn.send({"type": "scaleAxis", "a": planet.a, "b": planet.b})
+            connection.send({"type": "scaleAxis", "a": planet.a, "b": planet.b})
         };
-        var inputA = input({type: "range", min: "40", max: "700", oninput: async eventInstance => slideSize(eventInstance, true)});
-        var inputB = input({type: "range", min: "40", max: "400", oninput: async eventInstance => slideSize(eventInstance, false), style: "transform: rotate(-90deg);"});
-        van.add(document.body, div(inputA, inputB));
+        var inputA = input({type: "range", min: "0", max: "500", value: "40", oninput: async eventInstance => slideSize(eventInstance, true), style: "position: fixed; width: 100svh"});
+        var inputB = input({type: "range", min: "0", max: "400", value: "40", oninput: async eventInstance => slideSize(eventInstance, false), style: `position: fixed; writing-mode: vertical-rl; direction: ltr; vertical-align: middle; top: 50%; height: ${(400/500)*100/2}svh; width: 16px`});
+        van.add(document.body, div({id: "axiscontrols"}, inputA, inputB));
+
+        // make the scaling take effect
+        function resizeInputs() {
+            inputA.dispatchEvent(new Event('input', { bubbles: true }));
+            inputB.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+        window.addEventListener('resize', resizeInputs);
+        resizeInputs();
     });
-    conn.on("data", clientHandler);
+    connection.on("data", clientHandler);
 }
 
 
@@ -307,6 +333,9 @@ peer.on("open", function (id) {
         forPCPairs((c,p,i) => p.delete());
         return;
     }
+
+    // get rid of client only preload
+    mathlet.remove();
 
     // qr code generator on host
     let qr = qrcode(4, 'L');
@@ -330,6 +359,7 @@ function hostHandler (client,data) {
             p.a = data.a;
             p.b = data.b;
             p.scaleAxis();
+            break;
 
         default: break;
     }
