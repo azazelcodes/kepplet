@@ -33,8 +33,8 @@ van.add(mathcon, () => div(
 var G = 6.67430*(10**(-11));
 
 var aEarth = 149.59802296; // million km
-var excentricityEarth = 0.0167086342;
-var bEarth = Math.sqrt((1-excentricityEarth**2)*(aEarth**2));
+var eccentricityEarth = 0.0167086342;
+var bEarth = Math.sqrt((1-eccentricityEarth**2)*(aEarth**2));
 
 var radiusEarth = 6.371000785 // million km
 var radiusSun = 6.96342 // million km
@@ -77,9 +77,8 @@ class Planet {
 
     scaleAxis() {
         this.fullTime = Math.sqrt((4*(Math.PI**2)*((this.a*(10**9))**3))/(G*(this.m+massSun))) / timeScale; // scale this.a from million km to m
-        console.log(this.fullTime);
-        this.excentricity = Math.sqrt(1-(this.b**2)/(this.a**2));
-        this.offset = this.a*this.excentricity; // TODO: randomly invert or maybe even rotate?
+        this.eccentricity = Math.sqrt(1-(this.b**2)/(this.a**2));
+        this.offset = this.a*this.eccentricity; // TODO: randomly invert or maybe even rotate?
 
         this.axis.radius(this.a,this.b);
         this.axis.center(500+this.offset,500);
@@ -94,14 +93,14 @@ class Planet {
     }
     move(deltaTheta) {
         this.theta += deltaTheta;
+        // FIXME change this
         if (this.theta >= 4*Math.PI) { this.theta -= 2*Math.PI; }
-        let x = this.x()
-        this.planet.center(500+x+this.offset,500+x*Math.tan(this.theta))
+        let e = this.eccentricity == 0 ? 0.00000000001 : this.eccentricity // cheat for eccentricity 0 (perfect circle, diving by 0)
+        let d = (-this.a/e)+this.offset; // distance to directrix at -a/o
+        let r = (e*d)/(1+e*Math.cos(this.theta))
+        this.planet.center(500+(r*Math.cos(this.theta)),500+(r*Math.sin(this.theta)))
     }
 
-    conicRadNow() {
-        return Math.atan2(this.x()*Math.tan(this.theta), (this.x()+this.offset))+0.5*Math.PI;
-    }
     hardConic(radS, radE) {
         return `transparent ${radS}rad, red ${radS}rad, red ${radE}rad, transparent ${radE}rad`
     }
@@ -111,11 +110,6 @@ class Planet {
     clearConic() {
         this.background.node.lastChild.style.background = "transparent";
     }
-
-    x() {
-        return (((this.theta-0.5*Math.PI)%(2*Math.PI))/(2*Math.PI) >= 0.5 ? 1 : -1) * ((this.a*this.b)/(Math.sqrt((this.b**2)+(this.a**2)*(Math.tan(this.theta)**2))));
-    }
-
 
     animate() {
         this.lastFrame = performance.now();
@@ -150,7 +144,7 @@ axisCircle.style.transform = "translate(0,-"+(aEarth-bEarth)+"px)";
 // SUN
 canvas.circle(0).radius(radiusSun).center(500,500).fill("yellow");
 
-var circle = canvas.circle(0).radius(aEarth).center(500+(aEarth*excentricityEarth), 500+(aEarth-bEarth)).stroke({color: "red", width: axisWeight}).fill("none");
+var circle = canvas.circle(0).radius(aEarth).center(500+(aEarth*eccentricityEarth), 500+(aEarth-bEarth)).stroke({color: "red", width: axisWeight}).fill("none");
 new Planet("-1",radiusEarth,massEarth,aEarth,bEarth); // EARTH!
 var planet = undefined; // FIXME??
 
@@ -261,11 +255,13 @@ function clientHandler(data) {
             // TODO: draw line to focus on timer start and end
             // TODO: fill in drawn keplersector and show area
             van.add(document.body, button({onclick: async () => {
+                /*
                 let now = planet.conicRadNow()
                 planet.setConic(0,0, 0,0) // set conic tracing
                 setTimeout(function () {
                     planet.setConic(now,planet.conicRadNow(), 0,0) // stop conic tracing
                 }, 500);
+                */
                 //setConic(aradS,aradE, bradS,bradE) {
                 //clearConic() {
             }}, "start timer"));
