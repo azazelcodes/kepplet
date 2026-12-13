@@ -59,6 +59,8 @@ function scaleScale() {
 van.add(document.body, scale);
 scaleScale();
     
+var area = p("");
+van.add(document.body, area);
 
 function hardConic(radS, radE) {
     return `transparent ${radS}rad, red ${radS}rad, red ${radE}rad, transparent ${radE}rad`
@@ -109,6 +111,10 @@ class Planet {
             this.axisMask.center(500+this.offset-axisWeight/2,500);
             this.background.size(this.a*2,this.a*2);
             this.background.center(500+this.offset,500);
+        
+            this.measureA = 0;
+            this.measureB = 0;
+            this.measuring = false;
         }
 
         this.move(0); // update planet position
@@ -123,10 +129,16 @@ class Planet {
         if (!host) {
             if (this.measuring) this.measureB = this.theta;
             this.setConic(this.measureA,this.measureB)
-            /*
-            this.setConic(this.theta, this.theta+0.5*Math.PI)
-            */
+            area.innerText = `${this.keplerSector(this.measureA,this.measureB)} millionen km^2`;
         }
+    }
+
+    somethingSomething(rad) {
+        let deg = (this.conicAt(rad)+0.5*Math.PI)*(180/Math.PI);
+        return 2*Math.atan(Math.sqrt((1-this.eccentricity)/(1+this.eccentricity))*Math.tan(deg/2))-this.eccentricity*Math.sqrt(1-(this.eccentricity**2))*(Math.sin(deg)/(1+this.eccentricity*Math.cos(deg)))
+    }
+    keplerSector(radS,radE) {
+        return (this.a*this.b)/2*Math.abs(this.somethingSomething(radS)-this.somethingSomething(radE))
     }
 
     applyColor(hsl) {
@@ -143,14 +155,14 @@ class Planet {
     }
     conicAt(rad) {
         let pos = this.posAt(rad);
-        return Math.atan(pos.y/pos.x)
+        let deg = Math.atan(pos.y/pos.x);
+        deg += (pos.x < 0) ? Math.PI : 0
+        return deg
     }
     setConic(radS,radE) {
         let sradS = this.conicAt(radS)+0.5*Math.PI;
         let sradE = this.conicAt(radE)+0.5*Math.PI;
-        // FWIQUE THISSSSS
-        // atan for some reason turns my 0->2pi into 0->pi & 0->pi
-        console.log(`${(sradS)*(360/(2*Math.PI))} ${(sradE)*(360/(2*Math.PI))}`)
+        sradE += (sradE < sradS) ? 2*Math.PI : 0;
         this.background.node.lastChild.style.background = `conic-gradient(from ${sradS}rad at ${((this.a-this.offset)/(this.a*2)) * 100}% 50%, ${hardConic(0,sradE-sradS)}`;// #468FAF 0deg, #F0F8FF 1deg, transparent 1deg, transparent 360deg)`; // https://en.wikipedia.org/wiki/Atan2 thanx??
     }
     clearConic() {
