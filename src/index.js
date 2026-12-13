@@ -2,6 +2,7 @@ import van from "vanjs-core";
 const { div, p, button, input, span, "math-div":mathDiv } = van.tags;
 import { Peer } from "peerjs";
 var connections = {};
+var host = false;
 import qrcode from "qrcode-generator";
 import { SVG } from "@svgdotjs/svg.js";
 import { Timeline, Tween, Easing } from "@tweenjs/tween.js";
@@ -57,6 +58,11 @@ function scaleScale() {
 }
 van.add(document.body, scale);
 scaleScale();
+    
+
+function hardConic(radS, radE) {
+    return `transparent ${radS}rad, red ${radS}rad, red ${radE}rad, transparent ${radE}rad`
+}
 
 var axisWeight = 2;
 var planets = {}; // connection label : planet (label -1 for hostonly)
@@ -69,11 +75,17 @@ class Planet {
         this.r = radius;
         this.m = mass;
         this.moving = false;
+        // FIXME FIXME FIXME FIXME FIXME FIXME FIXME!!!!!!!!
+        this.measureA = 0;
+        this.measureB = 0;
+        this.measuring = false;
 
-        // FIXME: probably trash!!
-        this.axisMask = canvas.ellipse(0,0).center(500,500).radius(this.a,this.b).fill("white");
-        let mask = canvas.mask().add(this.axisMask);
-        this.background = canvas.foreignObject(this.a*2+axisWeight*4,this.b*2+axisWeight*2).center(500,500).add(SVG("<div id=\"background-"+this.id+"\" class=\"axisbg\">",true)).maskWith(mask);
+        if (!host) {
+            // FIXME: probably trash!!
+            this.axisMask = canvas.ellipse(0,0).center(500,500).radius(this.a,this.b).fill("white");
+            let mask = canvas.mask().add(this.axisMask);
+            this.background = canvas.foreignObject(this.a*2+axisWeight*4,this.b*2+axisWeight*2).center(500,500).add(SVG("<div id=\"background-"+this.id+"\" class=\"axisbg\">",true)).maskWith(mask);
+        }
 
         this.axis = canvas.ellipse(0,0).center(500,500).radius(this.a,this.b).stroke({color: "white", width: axisWeight}).fill("none");
         this.planet = canvas.circle(0).center(500,500).radius(this.r).fill("blue");
@@ -87,37 +99,59 @@ class Planet {
     scaleAxis() {
         this.fullTime = Math.sqrt((4*(Math.PI**2)*((this.a*(10**9))**3))/(G*(this.m+massSun))) / timeScale; // scale this.a from million km to m
         this.eccentricity = Math.sqrt(1-(this.b**2)/(this.a**2));
+        this.eccentricity = this.eccentricity == 0 ? 0.00000000001 : this.eccentricity; // cheat for eccentricity 0 (perfect circle, diving by 0)
         this.offset = this.a*this.eccentricity; // TODO: randomly invert or maybe even rotate?
 
         this.axis.radius(this.a,this.b);
         this.axis.center(500+this.offset,500);
-        this.axisMask.radius(this.a,this.b);
-        this.axisMask.center(500+this.offset-axisWeight/2,500);
-        this.background.size(this.a*2,this.a*2);
-        this.background.center(500+this.offset,500);
+        if (!host) {
+            this.axisMask.radius(this.a,this.b);
+            this.axisMask.center(500+this.offset-axisWeight/2,500);
+            this.background.size(this.a*2,this.a*2);
+            this.background.center(500+this.offset,500);
+        }
 
         this.move(0); // update planet position
     }
     move(deltaTheta) {
         this.theta += deltaTheta;
         if (this.theta >= 2*Math.PI) { this.theta -= 2*Math.PI; }
-        let e = this.eccentricity == 0 ? 0.00000000001 : this.eccentricity // cheat for eccentricity 0 (perfect circle, diving by 0)
-        let d = (-this.a/e)+this.offset; // distance to directrix at -a/o
-        let r = (e*d)/(1+e*Math.cos(this.theta))
-        this.planet.center(500+(r*Math.cos(this.theta)),500+(r*Math.sin(this.theta)))
+        let pos = this.posAt(this.theta);
+        this.planet.center(500+pos.x,500+pos.y)
 
-        this.setConic(this.theta,this.theta+1, this.theta+3,this.theta+4)
+        // fuckass workarounds
+        if (!host) {
+            if (this.measuring) this.measureB = this.theta;
+            this.setConic(this.measureA,this.measureB)
+            /*
+            this.setConic(this.theta, this.theta+0.5*Math.PI)
+            */
+        }
     }
 
-    hardConic(radS, radE) {
-        return `transparent ${radS}rad, red ${radS}rad, red ${radE}rad, transparent ${radE}rad`
+    applyColor(hsl) {
+        this.planet.fill(hsl);
+        this.axis.stroke({color: hsl, opacity: 0.88, width: axisWeight});
     }
-    setConic(aradS,aradE, bradS,bradE) {
-        aradS -= 0.5*Math.PI;
-        aradE -= 0.5*Math.PI;
-        bradS -= 0.5*Math.PI;
-        bradE -= 0.5*Math.PI;
-        this.background.node.lastChild.style.background = `conic-gradient(from ${aradS}rad at ${((this.a-this.offset)/(this.a*2)) * 100}% 50%, ${this.hardConic(0,aradE-aradS)}, ${this.hardConic(bradS-aradS, bradE-aradS)}`;// #468FAF 0deg, #F0F8FF 1deg, transparent 1deg, transparent 360deg)`; // https://en.wikipedia.org/wiki/Atan2 thanx??
+
+    posAt(rad) {
+        let d = (this.a/this.eccentricity)-this.offset;
+        let r = (this.eccentricity*d)/(1+this.eccentricity*Math.cos(rad));
+        let y = r*Math.sin(rad);
+        let x = r*Math.cos(rad)+2*this.offset;
+        return {"x":x,"y":y};
+    }
+    conicAt(rad) {
+        let pos = this.posAt(rad);
+        return Math.atan(pos.y/pos.x)
+    }
+    setConic(radS,radE) {
+        let sradS = this.conicAt(radS)+0.5*Math.PI;
+        let sradE = this.conicAt(radE)+0.5*Math.PI;
+        // FWIQUE THISSSSS
+        // atan for some reason turns my 0->2pi into 0->pi & 0->pi
+        console.log(`${(sradS)*(360/(2*Math.PI))} ${(sradE)*(360/(2*Math.PI))}`)
+        this.background.node.lastChild.style.background = `conic-gradient(from ${sradS}rad at ${((this.a-this.offset)/(this.a*2)) * 100}% 50%, ${hardConic(0,sradE-sradS)}`;// #468FAF 0deg, #F0F8FF 1deg, transparent 1deg, transparent 360deg)`; // https://en.wikipedia.org/wiki/Atan2 thanx??
     }
     clearConic() {
         this.background.node.lastChild.style.background = "transparent";
@@ -263,14 +297,12 @@ function clientHandler(data) {
             // TODO: draw line to focus on timer start and end
             // TODO: fill in drawn keplersector and show area
             van.add(document.body, button({onclick: async () => {
-                let now = planet.theta
-                planet.setConic(0,0, 0,0) // set conic tracing
+                planet.measureA = planet.theta;
+                planet.measuring = true;
                 setTimeout(function () {
-                    planet.setConic(now,planet.theta, 0,0) // stop conic tracing
+                    planet.measuring = false;
                 }, 500);
-                //setConic(aradS,aradE, bradS,bradE) {
-                //clearConic() {
-            }}, "start timer"));
+            }, style: "position: relative; z-index: 999;"}, "start timer"));
             break;
 
         case "letsmath":
@@ -319,6 +351,11 @@ function qrConnect(id) {
         }
         window.addEventListener('resize', resizeInputs);
         resizeInputs();
+
+
+        let hsl = get_random_color();
+        connection.send({"type": "recolor", "hsl": hsl});
+        planet.applyColor(hsl);
     });
     connection.on("data", clientHandler);
 }
@@ -336,6 +373,7 @@ peer.on("open", function (id) {
 
     // get rid of client only preload
     mathlet.remove();
+    host = true;
 
     // qr code generator on host
     let qr = qrcode(4, 'L');
@@ -353,9 +391,13 @@ peer.on("open", function (id) {
 
 
 function hostHandler (client,data) {
+    let p = planets[client];        
     switch (data.type) {
+        case "recolor":
+            p.applyColor(data.hsl);
+            break;
+
         case "scaleAxis":
-            let p = planets[client];        
             p.a = data.a;
             p.b = data.b;
             p.scaleAxis();
@@ -377,6 +419,22 @@ peer.on("connection", function (conn) {
 
 
 
+// https://codepen.io/amonus/pen/BJObaO
+/**
+ * Random HSL color generator
+ * High contrast for black fonts
+ * Saturation: 60%-100%
+ * Lightness: 60%-80%
+ */
+function rand(min, max) {
+  return min + Math.random() * (max - min);
+}
+function get_random_color() {
+  let h = rand(0.1, 36.1).toFixed(2)*10;
+  let s = rand(80, 100).toFixed(2);
+  let l = rand(60, 80).toFixed(2);
+  return `hsl(${h},${s}%,${l}%)`;
+} 
 
 
 /*

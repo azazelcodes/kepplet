@@ -74,6 +74,21 @@ html {
     height: 4px;
     background-color: white;
 }
+/*
+#scale > div::before, #scale > div::after {
+    content: "";
+    width: 4px;
+    height: 16px;
+    background-color: white;
+    display: block;
+    position: relative;
+    top: -8px;
+}
+#scale > div::after {
+    margin-left: 196px;
+    transform: translate(0, -100%);
+}
+*/
 #scale > p {}
 
 
