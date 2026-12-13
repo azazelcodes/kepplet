@@ -15,15 +15,19 @@ const mathcon = document.getElementById("mathcontrols");
 const mathin = document.getElementById("mathin");
 const targetMath = "\\frac{4\\pi^2}{G\\cdot m}\\cdot r^3=T^2"; // hi solution is plaintext readable!
 van.add(mathcon, () => div(
-    button({onclick: async () => { van.add(mathlet, mathDiv(mathin.value)); mathlet.scrollTop = mathlet.scrollHeight; }}, "store"),
+    button({onclick: async () => { van.add(mathlet, mathDiv(mathin.value)); mathlet.scrollTop = mathlet.scrollHeight; }}, "Zwischenschritt"),
     button({onclick: async () => {
-        if(mathlet.lastChild.tagName!="MATH-DIV")return;mathin.value=mathlet.lastChild.innerHTML;mathlet.lastChild.remove();
-    }}, "unstore"),
+        let lastmath = mathlet.lastChild;
+        if (lastmath.tagName != "MATH-DIV") return;
+        mathin.value = lastmath.innerHTML;
+        if (lastmath.id != "basemath") lastmath.remove();
+    }}, "Zur\u{00FC}ck"),
     
     button({onclick: async () => {
         if(isMathEqual(mathin.value,targetMath))connection.send({"type":"mathsolve"}) // FIXME: send to host that they won!
-    }}, "check"),
+    }}, "Abgeben"),
 ));
+van.add(mathlet, mathDiv({id: "basemath"},mathin.value));
 
 
 
@@ -58,9 +62,11 @@ function scaleScale() {
 }
 van.add(document.body, scale);
 scaleScale();
-    
+
+/*
 var area = p("");
 van.add(document.body, area);
+*/
 
 function hardConic(radS, radE) {
     return `transparent ${radS}rad, red ${radS}rad, red ${radE}rad, transparent ${radE}rad`
@@ -129,17 +135,23 @@ class Planet {
         if (!host) {
             if (this.measuring) this.measureB = this.theta;
             this.setConic(this.measureA,this.measureB)
-            area.innerText = `${this.keplerSector(this.measureA,this.measureB)} millionen km^2`;
+            //area.innerText = `${this.keplerSector(this.measureA,this.measureB)} millionen km^2`;
+            //area.innerText = `${(-this.conicAt(this.measureA))*(180/Math.PI)}`;
         }
     }
 
+    /*
     somethingSomething(rad) {
-        let deg = (this.conicAt(rad)+0.5*Math.PI)*(180/Math.PI);
+        let deg = rad*(180/Math.PI);
         return 2*Math.atan(Math.sqrt((1-this.eccentricity)/(1+this.eccentricity))*Math.tan(deg/2))-this.eccentricity*Math.sqrt(1-(this.eccentricity**2))*(Math.sin(deg)/(1+this.eccentricity*Math.cos(deg)))
     }
     keplerSector(radS,radE) {
-        return (this.a*this.b)/2*Math.abs(this.somethingSomething(radS)-this.somethingSomething(radE))
+        let sradS = this.conicAt(radS)+0.5*Math.PI;
+        let sradE = this.conicAt(radE)+0.5*Math.PI;
+        sradE += (sradE < sradS) ? 2*Math.PI : 0;
+        return (this.a*this.b)/2*Math.abs(this.somethingSomething(sradE)-this.somethingSomething(sradS))
     }
+    */
 
     applyColor(hsl) {
         this.planet.fill(hsl);
@@ -237,7 +249,9 @@ function panAndZoom(oy,oz, ty,tz) {
     return new Timeline().add(move).add(zoom);
 }
 
-van.add(document.body, () => div(button({onclick: async () => {
+var steps = div({style: "display: flex; justify-content: space-between; width: 82px;"});
+
+van.add(steps, () => div(button({onclick: async () => {
     let timeline = panAndZoom(0,1, (aEarth+0.75),1000);
     timeline.start();
 
@@ -246,8 +260,8 @@ van.add(document.body, () => div(button({onclick: async () => {
 	    timeline.update(time);
     }
 	requestAnimationFrame(animate);
-}}, "step 1"),));
-van.add(document.body, () => div(button({onclick: async () => {
+}}, "1"),));
+van.add(steps, () => div(button({onclick: async () => {
     let timeline = panAndZoom((aEarth+0.75),1000, 0,1);
     timeline.start();
 
@@ -257,7 +271,8 @@ van.add(document.body, () => div(button({onclick: async () => {
     }
 	requestAnimationFrame(animate);
     // TODO: wait until zoomed out, then show qr
-}}, "step 2"),));
+    document.getElementById("qr").style.visibility = "visible";
+}}, "2"),));
 
 
 
@@ -271,7 +286,7 @@ function forPCPairs(callback) {
 }
 
 
-van.add(document.body, () => div(button({onclick: async () => {
+van.add(steps, () => div(button({onclick: async () => {
     forPCPairs((c,p,i) => {
         if (c != "-1") connections[c].send({"type": "startMove", "delay": i*400});
         setTimeout(function () {
@@ -280,9 +295,9 @@ van.add(document.body, () => div(button({onclick: async () => {
     })
     // TODO: show math on side on host
     
-}}, "step 3"),));
+}}, "3"),));
 
-van.add(document.body, () => div(button({onclick: async () => {
+van.add(steps, () => div(button({onclick: async () => {
     forPCPairs((c,p,i) => {
         if (c != "-1") connections[c].send({"type": "letsmath"});
     })
@@ -290,36 +305,36 @@ van.add(document.body, () => div(button({onclick: async () => {
     // TODO: on host just keep the planets cruising, maybe add a leaderboard for who is on what step
     // TODO: when a person finishes make it increase in size and suck in all other planets?
     // TODO: explain relevance of T**2 ~ a**3 somehow
-}}, "step 4"),));
-
-
+}}, "4"),));
 
 
 const peer = new Peer();
 
-
-
 function clientHandler(data) {
     switch (data.type) {
         case "startMove":
+            if (document.getElementById("timerbutt")) return;
             setTimeout(function () {
                 planet.animate();
             }, data.delay);
             // TODO: add button on client to start 3 sec timer
             // TODO: draw line to focus on timer start and end
             // TODO: fill in drawn keplersector and show area
+            // guess Im not fwiquin showin the area
             van.add(document.body, button({onclick: async () => {
                 planet.measureA = planet.theta;
                 planet.measuring = true;
                 setTimeout(function () {
                     planet.measuring = false;
                 }, 500);
-            }, style: "position: relative; z-index: 999;"}, "start timer"));
+            }, id: "timerbutt" }, "Sektor zeichnen"));
             break;
 
         case "letsmath":
             canvasel.remove();
+            scale.remove();
             document.getElementById("axiscontrols").remove();
+            document.getElementById("timerbutt").remove();
             mathlet.style.visibility = "visible";
             break;
             
@@ -352,8 +367,8 @@ function qrConnect(id) {
         
             connection.send({"type": "scaleAxis", "a": planet.a, "b": planet.b})
         };
-        var inputA = input({type: "range", min: "0", max: "500", value: "40", oninput: async eventInstance => slideSize(eventInstance, true), style: "position: fixed; width: 100svh"});
-        var inputB = input({type: "range", min: "0", max: "400", value: "40", oninput: async eventInstance => slideSize(eventInstance, false), style: `position: fixed; writing-mode: vertical-rl; direction: ltr; vertical-align: middle; top: 50%; height: ${(400/500)*100/2}svh; width: 16px`});
+        var inputA = input({type: "range", min: "0", max: "500", value: "40", oninput: async eventInstance => slideSize(eventInstance, true), style: "width: 100svh"});
+        var inputB = input({type: "range", min: "0", max: "400", value: "40", oninput: async eventInstance => slideSize(eventInstance, false), style: `writing-mode: vertical-rl; direction: ltr; vertical-align: middle; top: 50%; height: ${(400/500)*100/2}svh; width: 16px`});
         van.add(document.body, div({id: "axiscontrols"}, inputA, inputB));
 
         // make the scaling take effect
@@ -363,7 +378,6 @@ function qrConnect(id) {
         }
         window.addEventListener('resize', resizeInputs);
         resizeInputs();
-
 
         let hsl = get_random_color();
         connection.send({"type": "recolor", "hsl": hsl});
@@ -378,7 +392,6 @@ peer.on("open", function (id) {
     // connect to given id (e.g. via scanned qr)
     if (target) {
         qrConnect(target.slice(1));
-        // FIXME: clear planets 
         forPCPairs((c,p,i) => p.delete());
         return;
     }
@@ -386,15 +399,14 @@ peer.on("open", function (id) {
     // get rid of client only preload
     mathlet.remove();
     host = true;
+    van.add(document.body, steps);
 
     // qr code generator on host
     let qr = qrcode(4, 'L');
     const url = window.location.origin+"#"+id;
     qr.addData(url);
     qr.make();
-
-    // TODO: styling
-    van.add(document.body, () => div(
+    van.add(document.body, () => div({id:"qr"},
         div({innerHTML: qr.createImgTag()}),
         p(url),
     ));

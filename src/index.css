@@ -10,6 +10,11 @@ html {
 */
 }
 
+#timerbutt {
+    position: relative;
+    z-index: 999;
+}
+
 #canvas {
     position: absolute;
     right: 0;
@@ -92,6 +97,14 @@ html {
 #scale > p {}
 
 
+#qr {
+    visibility: hidden;
+    width: 82px;
+}
+#qr p { /* keep it in case the qr doesnt work */
+    visibility: hidden;
+}
+
 
 #mathlet {
     visibility: hidden;
@@ -126,5 +139,5 @@ math-div::part(render) {
 }
 #mathcontrols > div {
     display: flex;
-    
+    justify-content: space-evenly;
 }
