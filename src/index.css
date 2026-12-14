@@ -107,7 +107,6 @@ html {
 
 
 #mathlet {
-    visibility: hidden;
     position: absolute;
     left: 50%;
     top: 0;
@@ -128,7 +127,7 @@ math-div::part(render) {
     padding: 6px;
 }
 #mathcontrols {
-    order: 999; 
+    order: 999;
     padding: 2px 4px;
     display: flex;
     flex-direction: column;

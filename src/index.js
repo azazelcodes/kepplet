@@ -6,6 +6,8 @@ var host = false;
 import qrcode from "qrcode-generator";
 import { SVG } from "@svgdotjs/svg.js";
 import { Timeline, Tween, Easing } from "@tweenjs/tween.js";
+import confetti from "canvas-confetti";
+
 import "mathlive";
 import { ComputeEngine } from '@cortex-js/compute-engine';
 
@@ -22,16 +24,54 @@ van.add(mathcon, () => div(
         mathin.value = lastmath.innerHTML;
         if (lastmath.id != "basemath") lastmath.remove();
     }}, "Zur\u{00FC}ck"),
-    
+
     button({onclick: async () => {
-        if(isMathEqual(mathin.value,targetMath))connection.send({"type":"mathsolve"}) // FIXME: send to host that they won!
+        if (isMathEqual(mathin.value, targetMath)) {
+            connection.send({ "type": "mathsolve" });
+            mathlet.remove();
+            fireConfettiCone();
+        }
     }}, "Abgeben"),
 ));
 van.add(mathlet, mathDiv({id: "basemath"},mathin.value));
 
+function fireConfettiCone() {
+    var count = 200;
+    var defaults = {
+        origin: { y: 0.7 }
+    };
 
+    function fire(particleRatio, opts) {
+        confetti({
+            ...defaults,
+            ...opts,
+            particleCount: Math.floor(count * particleRatio)
+        });
+    }
 
-
+    fire(0.25, {
+        spread: 26,
+        startVelocity: 55,
+    });
+    fire(0.2, {
+        spread: 60,
+    });
+    fire(0.35, {
+        spread: 100,
+        decay: 0.91,
+        scalar: 0.8
+    });
+    fire(0.1, {
+        spread: 120,
+        startVelocity: 25,
+        decay: 0.92,
+        scalar: 1.2
+    });
+    fire(0.1, {
+        spread: 120,
+        startVelocity: 45,
+    });
+}
 
 
 
@@ -80,7 +120,6 @@ class Planet {
         this.a = width;
         this.b = height;
         this.theta = 0;
-        this.r = radius;
         this.m = mass;
         this.moving = false;
         // FIXME FIXME FIXME FIXME FIXME FIXME FIXME!!!!!!!!
@@ -96,7 +135,7 @@ class Planet {
         }
 
         this.axis = canvas.ellipse(0,0).center(500,500).radius(this.a,this.b).stroke({color: "white", width: axisWeight}).fill("none");
-        this.planet = canvas.circle(0).center(500,500).radius(this.r).fill("blue");
+        this.planet = canvas.circle(0).center(500,500).radius(radius).fill("blue");
 
         this.scaleAxis();
         this.animateInterval = setInterval(() => this.frame(), 0);
@@ -117,7 +156,7 @@ class Planet {
             this.axisMask.center(500+this.offset-axisWeight/2,500);
             this.background.size(this.a*2,this.a*2);
             this.background.center(500+this.offset,500);
-        
+
             this.measureA = 0;
             this.measureB = 0;
             this.measuring = false;
@@ -195,6 +234,7 @@ class Planet {
     }
 
 
+
     delete() {
         this.axisMask.remove();
         this.background.remove();
@@ -234,7 +274,7 @@ function panAndZoom(oy,oz, ty,tz) {
         );
         scaleScale();
     });
-    
+
     let zoom = new Tween(state).to({z:tz/oz}, 500).easing(Easing.Quintic.In).onStart(() => { og = cloneCanvasVB(); }).onUpdate(() => {
         canvasel.setAttribute(
             "viewBox",
@@ -269,7 +309,7 @@ van.add(steps, () => div(button({onclick: async () => {
 	    requestAnimationFrame(animate);
 	    timeline.update(time);
     }
-	requestAnimationFrame(animate);
+    requestAnimationFrame(animate);
     // TODO: wait until zoomed out, then show qr
     document.getElementById("qr").style.visibility = "visible";
 }}, "2"),));
@@ -294,7 +334,7 @@ van.add(steps, () => div(button({onclick: async () => {
         }, i * 400); // stagger
     })
     // TODO: show math on side on host
-    
+
 }}, "3"),));
 
 van.add(steps, () => div(button({onclick: async () => {
@@ -337,7 +377,7 @@ function clientHandler(data) {
             document.getElementById("timerbutt").remove();
             mathlet.style.visibility = "visible";
             break;
-            
+
         default: break;
     }
 }
@@ -355,7 +395,7 @@ function qrConnect(id) {
             n = n >= 40 ? n : 40;
             if (isA) planet.a = n;
             else planet.b = n;
-            if (planet.a < planet.b) planet.b = planet.a; 
+            if (planet.a < planet.b) planet.b = planet.a;
             planet.scaleAxis();
 
             inputA.value = String(planet.a);
@@ -364,7 +404,7 @@ function qrConnect(id) {
             let rect = planet.background.node.lastChild.getBoundingClientRect();
             inputA.style.left = `${rect.left}px`
             inputB.style.left = `${rect.left+(rect.width/2)-8}px`
-        
+
             connection.send({"type": "scaleAxis", "a": planet.a, "b": planet.b})
         };
         var inputA = input({type: "range", min: "0", max: "500", value: "40", oninput: async eventInstance => slideSize(eventInstance, true), style: "width: 100svh"});
@@ -413,9 +453,9 @@ peer.on("open", function (id) {
 });
 
 
-
+var winnerplanet = undefined;
 function hostHandler (client,data) {
-    let p = planets[client];        
+    let p = planets[client];
     switch (data.type) {
         case "recolor":
             p.applyColor(data.hsl);
@@ -425,6 +465,22 @@ function hostHandler (client,data) {
             p.a = data.a;
             p.b = data.b;
             p.scaleAxis();
+            break;
+
+        case "mathsolve":
+            if (winnerplanet) return;
+            winnerplanet = p;
+            let state = { r: radiusEarth };
+            let radiusUp = new Tween(state).to({ r: 3000 }, 8000).easing(Easing.Exponential.In).onUpdate(() => {
+                console.log(state.r);
+                console.log("radical!!");
+                winnerplanet.planet.radius(state.r);
+            }).start();
+            function animate(time) {
+                radiusUp.update(time);
+                requestAnimationFrame(animate);
+            }
+            requestAnimationFrame(animate);
             break;
 
         default: break;
@@ -458,7 +514,7 @@ function get_random_color() {
   let s = rand(80, 100).toFixed(2);
   let l = rand(60, 80).toFixed(2);
   return `hsl(${h},${s}%,${l}%)`;
-} 
+}
 
 
 /*
