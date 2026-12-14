@@ -5,13 +5,15 @@
   "source": "src/index.html",
   "scripts": {
     "start": "parcel",
-    "build": "parcel build"
+    "predeploy": "rm -rf dist && parcel build ./*.html --public-url "paste here your ENTIRE REPO URL, comprehensive of http/https part"",
+    "deploy": "gh-pages -d dist"
   },
   "dependencies": {
     "@cortex-js/compute-engine": "^0.218.0",
     "@svgdotjs/svg.js": "^3.2.9",
     "@tweenjs/tween.js": "github:tweenjs/tween.js",
     "canvas-confetti": "^1.9.4",
+    "gh-pages": "^6.3.0",
     "mathlive": "^0.111.4",
     "peerjs": "^1.5.5",
     "qrcode-generator": "^2.0.4",
